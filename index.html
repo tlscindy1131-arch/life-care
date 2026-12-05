@@ -107,6 +107,24 @@ tr.click:hover td{background:var(--bg)}
 .fchip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .fchip.off{border-color:var(--line);background:transparent;color:var(--muted);text-decoration:line-through}
 .fchip.off i{background:transparent;border:1.5px solid var(--muted)}
+/* 경험 정리 */
+.xcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.xcard{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.xcard.core{border-left-color:var(--accent)}.xcard.support{border-left-color:var(--warn)}.xcard.dim{opacity:.6}
+.xcode{font-weight:800;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:1px 7px;font-size:12px;flex-shrink:0}
+.star{display:grid;grid-template-columns:76px minmax(0,1fr);gap:6px 10px;font-size:13px;margin:10px 0 0}
+.star dt{color:var(--muted);font-weight:700;font-size:12px;padding-top:1px}.star dd{margin:0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.xtext{font-size:13px;white-space:pre-wrap;margin-top:8px;word-break:keep-all;overflow-wrap:anywhere}
+.xdraft{background:var(--bg);border-radius:10px;padding:10px 12px;max-height:260px;overflow:auto}
+.xsec{font-size:13px;font-weight:700;color:var(--muted);margin:18px 0 8px}.xsec:first-child{margin-top:4px}
+.xchip{display:inline-flex;gap:4px;align-items:center;font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);background:var(--panel);cursor:pointer;margin:2px 4px 2px 0;max-width:100%}
+.xchip:hover{border-color:var(--accent);color:var(--accent)}.xchip b{color:var(--accent)}.xchip.add{border-style:dashed;color:var(--muted)}
+.xguide{margin-bottom:14px}.xguide summary{cursor:pointer;font-weight:700}.xguide p{font-size:13px}
+.xdone td{color:var(--muted)}.xdone td b{text-decoration:line-through}.xtd{font-size:13px;white-space:pre-wrap;min-width:140px}
+.xpick .t{white-space:normal!important}.xdim{opacity:.55}
+.mc{display:flex;flex-direction:column;gap:5px;max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.mc label{flex-direction:row!important;align-items:center;gap:7px!important;color:var(--text)!important;font-weight:500!important;font-size:13px!important}
+.form .fld{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--muted)}.form .fld.full{grid-column:1/-1}
 .legend span{display:flex;align-items:center;gap:5px}
 /* docs */
 .docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
@@ -218,6 +236,7 @@ tr.click:hover td{background:var(--bg)}
  .stat .v{font-size:20px}
  .docs{grid-template-columns:repeat(2,minmax(0,1fr))} .doc .th{height:110px}
  .pv iframe{height:60vh}
+ .xcards{grid-template-columns:1fr} .star{grid-template-columns:64px minmax(0,1fr)}
 }
 </style>
 </head>
@@ -245,6 +264,7 @@ tr.click:hover td{background:var(--bg)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" multiple hidden>
 <input type="file" id="importIn" accept=".json" hidden>
+<input type="file" id="xpIn" accept=".json" hidden>
 <script>
 /* ================= 기본 유틸 ================= */
 const KEY='lifecare-v1';
@@ -268,7 +288,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');cl
 /* ================= 데이터 ================= */
 const DEF={profile:{name:'',goal:'2027 상반기 공채 최종합격!',goalDate:'',motto:''},
  settings:{theme:'light',budget:0,blogGoal:2,blogName:'',blogUrl:'',calHide:[]},
- docs:[],essays:[],events:[],certs:[],expenses:[],jobs:[],posts:[],ideas:[],todos:[],
+ docs:[],essays:[],events:[],certs:[],expenses:[],jobs:[],posts:[],ideas:[],todos:[],xp:{acts:[],items:[],jobs:[],plans:[],checks:[],gaps:[]},
  work:{place:'',wage:10320,payday:'',contact:'',address:'',memo:'',logs:[]}};
 function normalize(s){
  const base=structuredClone(DEF);if(!s||typeof s!=='object')return base;
@@ -366,7 +386,7 @@ async function afterLogin(user){
 async function fileUrl(id){if(urlCache[id])return urlCache[id];const b=await fget(id);if(!b)return null;return urlCache[id]=URL.createObjectURL(b)}
 
 /* ================= 상수 ================= */
-const UI={docCat:'전체',essayId:null,cal:null,calSel:today(),jobView:'board',postF:'전체',ideaF:'전체',expF:'전체',workMonth:today().slice(0,7)};
+const UI={docCat:'전체',essayId:null,cal:null,calSel:today(),jobView:'board',postF:'전체',ideaF:'전체',expF:'전체',workMonth:today().slice(0,7),xpTab:'star',xpJob:'',xpQ:''};
 const TYPE_COLOR={'공고마감':'#3b82f6','면접':'#e5484d','자격증':'#8b5cf6','블로그':'#18a058','알바':'#e8930c','개인':'#64748b','취업':'#0ea5e9','기타':'#94a3b8'};
 /* 캘린더 필터 묶음: [이름, 포함되는 일정 분류, 색] */
 const CAL_GROUPS=[['관심 공고',['공고마감'],'#3b82f6'],['지원·면접',['면접','취업'],'#e5484d'],['자격증 시험',['자격증'],'#8b5cf6'],['블로그',['블로그'],'#18a058'],['알바',['알바'],'#e8930c'],['내 일정',['개인','기타'],'#64748b']];
@@ -411,22 +431,23 @@ function openItem(src,id){
 /* ================= 모달 & 폼 ================= */
 function showModal(html,wide){$('#box').className='box'+(wide?' wide':'');$('#box').innerHTML=html;$('#modal').classList.add('show')}
 function closeModal(){$('#modal').classList.remove('show');$('#box').innerHTML=''}
-function openForm({title,fields,data={},onSave,onDelete,extra=''}){
+function openForm({title,fields,data={},onSave,onDelete,extra='',wide}){
  const body=fields.map(f=>{
   const v=data[f.k]??f.def??'';let inp;
   if(f.type==='select')inp=`<select name="${f.k}">${f.options.map(o=>{const[val,lab]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}" ${String(val)===String(v)?'selected':''}>${esc(lab)}</option>`}).join('')}</select>`;
   else if(f.type==='textarea')inp=`<textarea name="${f.k}" rows="${f.rows||4}" placeholder="${esc(f.ph||'')}">${esc(v)}</textarea>`;
+  else if(f.type==='multicheck'){const sel=new Set(Array.isArray(v)?v:[]);return `<div class="fld full"><span>${f.label}</span>${f.options.length?`<div class="mc">${f.options.map(([val,lab])=>`<label><input type="checkbox" name="${f.k}" value="${esc(val)}" ${sel.has(val)?'checked':''}> ${esc(lab)}</label>`).join('')}</div>`:'<div class="muted" style="font-size:12px;font-weight:500">서류함에 올린 파일이 없어요</div>'}</div>`}
   else if(f.type==='checkbox')return `<label class="chk ${f.full?'full':''}"><input type="checkbox" name="${f.k}" ${v?'checked':''}> ${f.label}</label>`;
   else inp=`<input name="${f.k}" type="${f.type||'text'}" value="${esc(v)}" ${f.req?'required':''} placeholder="${esc(f.ph||'')}" ${f.type==='number'?'step="any"':''}>`;
   return `<label class="${f.full?'full':''}"><span>${f.label}${f.req?' *':''}</span>${inp}</label>`;
  }).join('');
  showModal(`<form class="form" id="mform"><h2>${title}</h2>${extra}<div class="fg">${body}</div>
   <div class="actions">${onDelete?'<button type="button" class="btn danger" id="mdel">삭제</button>':''}<span class="sp"></span>
-  <button type="button" class="btn" data-act="close">취소</button><button class="btn primary">저장</button></div></form>`);
+  <button type="button" class="btn" data-act="close">취소</button><button class="btn primary">저장</button></div></form>`,wide);
  const form=$('#mform');
  setTimeout(()=>form.querySelector('input,textarea')?.focus(),30);
  form.onsubmit=e=>{e.preventDefault();const fd=new FormData(form);const out={...data};
-  fields.forEach(f=>{let x=fd.get(f.k);if(f.type==='checkbox')x=x==='on';else if(f.type==='number')x=x===''||x===null?'':Number(x);else x=(x??'').toString().trim();out[f.k]=x});
+  fields.forEach(f=>{let x=fd.get(f.k);if(f.type==='multicheck'){out[f.k]=fd.getAll(f.k);return}if(f.type==='checkbox')x=x==='on';else if(f.type==='number')x=x===''||x===null?'':Number(x);else x=(x??'').toString().trim();out[f.k]=x});
   if(!out.id)out.id=uid();
   const r=onSave(out,!data.id);if(r===false)return;closeModal();commit();};
  if(onDelete)$('#mdel').onclick=()=>{if(confirm('정말 삭제할까요?')){onDelete(data);closeModal();commit();toast('삭제했어요')}};
@@ -511,7 +532,7 @@ function formDoc(it){openForm({title:'서류 정보',data:it,fields:[{k:'name',l
  onSave:o=>upsert(S.docs,o)})}
 
 /* ================= 화면 ================= */
-const NAV=[['home','🏠','대시보드'],['calendar','📅','통합 캘린더'],'취업 준비',['jobs','🏢','공고 · 지원현황'],['essays','✍️','자기소개서'],['certs','💰','자격증 · 비용'],['docs','🗂️','서류함'],'일상',['work','☕','알바 관리'],['blog','📝','블로그'],['settings','⚙️','설정 · 백업']];
+const NAV=[['home','🏠','대시보드'],['calendar','📅','통합 캘린더'],'취업 준비',['jobs','🏢','공고 · 지원현황'],['essays','✍️','자기소개서'],['xp','🧩','경험 정리'],['certs','💰','자격증 · 비용'],['docs','🗂️','서류함'],'일상',['work','☕','알바 관리'],['blog','📝','블로그'],['settings','⚙️','설정 · 백업']];
 function navHTML(cur){
  const ivSoon=S.jobs.filter(j=>{const d=dday(j.interviewDate);return d!==null&&d>=0&&d<=7}).length;
  return NAV.map(n=>typeof n==='string'?`<div class="sec">${n}</div>`:`<a href="#${n[0]}" class="${cur===n[0]?'on':''}">${n[1]} ${n[2]}${n[0]==='jobs'&&ivSoon?`<span class="cnt">${ivSoon}</span>`:''}</a>`).join('');
@@ -648,11 +669,137 @@ function vEssays(){
   <div class="row mt"><input data-ef="company" value="${esc(e.company)}" placeholder="회사명 / 용도 (예: 공통 마스터본)" style="flex:1;min-width:160px"><select data-ef="status" style="width:auto">${['작성중','제출완료','마스터본'].map(s=>`<option ${e.status===s?'selected':''}>${s}</option>`).join('')}</select>
   <button class="btn sm" data-act="copyAll">📋 전체 복사</button><button class="btn sm" data-act="dupEssay">⧉ 복제해서 새로 쓰기</button><button class="btn sm danger" data-act="delEssay">삭제</button></div>
   <div class="muted" style="font-size:12px;margin-top:8px">자동 저장됨 · 마지막 수정 ${e.updated?new Date(e.updated).toLocaleString('ko-KR'):''}</div></div>
-  ${e.items.map((it,i)=>{const c=cntHTML(it);return `<div class="qa"><div class="qh"><input data-ei="${i}" data-f="q" value="${esc(it.q)}" placeholder="문항 ${i+1}"><input data-ei="${i}" data-f="limit" type="number" value="${esc(it.limit)}" placeholder="제한 글자수" style="width:120px"><button class="btn sm" data-act="qaCopy" data-i="${i}" title="답변 복사">복사</button><button class="btn sm ghost" data-act="qaUp" data-i="${i}" title="위로">↑</button><button class="btn sm ghost danger" data-act="qaDel" data-i="${i}">✕</button></div>
+  ${e.items.map((it,i)=>{const c=cntHTML(it);return `<div class="qa"><div class="qh"><input data-ei="${i}" data-f="q" value="${esc(it.q)}" placeholder="문항 ${i+1}"><input data-ei="${i}" data-f="limit" type="number" value="${esc(it.limit)}" placeholder="제한 글자수" style="width:120px"><button class="btn sm" data-act="xpPick" data-i="${i}" title="경험 정리에서 꺼내 쓰기">💡 경험</button><button class="btn sm" data-act="qaCopy" data-i="${i}" title="답변 복사">복사</button><button class="btn sm ghost" data-act="qaUp" data-i="${i}" title="위로">↑</button><button class="btn sm ghost danger" data-act="qaDel" data-i="${i}">✕</button></div>
    <textarea data-ei="${i}" data-f="a" rows="9" placeholder="답변을 작성하세요">${esc(it.a)}</textarea><div class="cntline ${c.over?'over':''}" id="cnt-${i}">${c.html}</div></div>`}).join('')}
   <div class="card mt"><div class="row"><button class="btn primary sm" data-act="qaAdd">+ 문항 추가</button><span class="muted" style="font-size:12px">자주 나오는 문항:</span>${Q_TPL.map(q=>`<span class="chip" style="padding:3px 10px" data-act="qaAdd" data-q="${q}">${q}</span>`).join('')}</div></div>`
   :`<div class="card">${emptyBox('✍️','자기소개서를 추가해 보세요. 문항별 글자수 세기, 복제, 지원 기업 연결이 가능해요.','<button class="btn primary" data-act="newEssay">+ 새 자기소개서</button>')}</div>`}</div></div>`;
 }
+
+/* ---- 경험 정리 ---- */
+const XP_CATS=['학력','인턴·실무','교육','교환학생·어학','자격증','근무·알바','대외활동','프로젝트','기타'];
+const XP_TABS=[['acts','📋 활동 목록'],['star','⭐ 경험 정리 (STAR)'],['jobs','🎯 직무별 조합'],['plans','✍️ 자소서 구성'],['checks','✅ 확인 · 보완']];
+const XP_STAR=[['skills','어필 역량'],['s','S 상황'],['t','T 역할·과제'],['a','A 행동'],['r','R 결과·성과'],['lesson','배운 점']];
+const XP_PH={skills:'자소서에 어필할 역량 (예: 꼼꼼함, 엑셀 활용, 협업)',s:'그 경험은 언제, 무엇을 한 경험인가요? 또 왜, 무엇 때문에 했나요?',t:'그 경험에서 맡은 역할은? 혹은 해결해야 할 과제·문제는?',a:'과제를 해결하기 위해 취한 계획과 행동은? 다른 사람과 차별화된 점, 우선순위는 어떻게 세웠나요?',r:'어떤 성과를 이뤘나요? (객관적 사실, 정량적 수치) 주변 반응은? 다시 한다면 어떻게 다르게 할까요?',lesson:'깨달은 점은? 입사 후 업무에 적용할 수 있는 점은?'};
+const xpCodes=s=>(s||'').toUpperCase().split(/[^A-Z0-9가-힣]+/).filter(x=>/^[A-Z]\d*$/.test(x));
+const xpAct=id=>S.xp.acts.find(a=>a.id===id);
+function xpRole(job,it){if(!job)return'';const a=xpAct(it.actId);const c=[it.code,a?.code].filter(Boolean).map(s=>s.toUpperCase());
+ if(xpCodes(job.core).some(x=>c.includes(x)))return'core';if(xpCodes(job.support).some(x=>c.includes(x)))return'support';return''}
+const xpCurJob=()=>S.xp.jobs.find(j=>j.id===UI.xpJob);
+const xpSort=(a,b)=>(a.code||'~').localeCompare(b.code||'~',undefined,{numeric:true});
+function xpText(it){const L=[`[${it.title}]`];[['s','상황'],['t','역할·과제'],['a','행동'],['r','결과'],['lesson','배운 점']].forEach(([k,l])=>{if(it[k])L.push(`${l}: ${it[k]}`)});return L.join('\n')}
+function xpRefs(codes){return xpCodes(codes).map(c=>{const it=S.xp.items.find(x=>(x.code||'').toUpperCase()===c);const a=!it&&S.xp.acts.find(x=>(x.code||'').toUpperCase()===c);
+ return it?`<span class="xchip" data-act="xpEdit" data-id="${it.id}"><b>${esc(c)}</b> ${esc(it.title)}</span>`:a?`<span class="xchip" data-act="xpEditAct" data-id="${a.id}"><b>${esc(c)}</b> ${esc(a.title)}</span>`:`<span class="xchip"><b>${esc(c)}</b></span>`}).join('')}
+function xpDocs(ids){return(ids||[]).map(id=>S.docs.find(d=>d.id===id)).filter(Boolean).map(d=>`<span class="xchip" data-act="viewDoc" data-id="${d.id}">📎 ${esc(d.name)}</span>`).join('')}
+function xpCard(it,role){const a=xpAct(it.actId);
+ return `<div class="xcard ${role}"><div class="row" style="gap:6px">${it.code?`<span class="xcode">${esc(it.code)}</span>`:''}<b style="flex:1;min-width:0">${esc(it.title)}</b>${role==='core'?'<span class="badge" style="background:var(--accent);color:#fff">핵심</span>':role==='support'?'<span class="badge" style="background:var(--warn);color:#fff">보조</span>':''}</div>
+ ${a?`<div class="muted" style="font-size:12px;margin-top:2px">${esc(a.title)}${a.period?' · '+esc(a.period):''}</div>`:''}
+ <dl class="star">${XP_STAR.filter(([k])=>it[k]).map(([k,l])=>`<dt>${l}</dt><dd>${esc(it[k])}</dd>`).join('')||'<dd class="muted" style="grid-column:1/-1">아직 내용이 없어요 — 수정에서 STAR를 채워보세요</dd>'}</dl>
+ ${it.tags?`<div class="row" style="gap:4px;margin-top:8px">${it.tags.split(',').map(t=>t.trim()).filter(Boolean).map(t=>`<span class="badge">#${esc(t)}</span>`).join('')}</div>`:''}
+ ${(it.docIds||[]).length?`<div style="margin-top:6px">${xpDocs(it.docIds)}</div>`:''}
+ <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="xpCopy" data-id="${it.id}">📋 복사</button><button class="btn sm" data-act="xpEdit" data-id="${it.id}">수정</button></div></div>`}
+function xpListHTML(){
+ const q=(UI.xpQ||'').trim().toLowerCase(),job=xpCurJob();
+ let L=[...S.xp.items].sort(xpSort);
+ if(q)L=L.filter(it=>[it.code,it.title,it.tags,xpAct(it.actId)?.title,...XP_STAR.map(([k])=>it[k])].some(v=>(v||'').toLowerCase().includes(q)));
+ if(!L.length)return emptyBox('⭐',S.xp.items.length?'검색 결과가 없어요':'경험 꼭지를 추가해 보세요. 자소서 한 문항에 하나씩 꺼내 쓸 수 있게 잘게 나누면 좋아요.',S.xp.items.length?'':'<button class="btn primary" data-act="xpAdd">+ 경험 추가</button>');
+ if(!job)return `<div class="xcards">${L.map(it=>xpCard(it,'')).join('')}</div>`;
+ const g={core:[],support:[],'':[]};L.forEach(it=>g[xpRole(job,it)].push(it));
+ return [['core','🔵 핵심 경험 — 직무 역량 문항에'],['support','🟠 보조 경험 — 협업·성격·지원동기 문항에'],['','그 외 경험']].filter(([k])=>g[k].length)
+  .map(([k,l])=>`<div class="xsec">${l} (${g[k].length})</div><div class="xcards">${g[k].map(it=>xpCard(it,k||'dim')).join('')}</div>`).join('');
+}
+function xpJobChips(act='xpJob',extra=''){return `<span class="chip ${!UI.xpJob?'on':''}" data-act="${act}" data-j="" ${extra}>전체</span>${S.xp.jobs.map(j=>`<span class="chip ${UI.xpJob===j.id?'on':''}" data-act="${act}" data-j="${j.id}" ${extra}>${esc(j.name)}</span>`).join('')}`}
+function vXp(){
+ const X=S.xp,tab=UI.xpTab;let body='';
+ if(tab==='acts'){
+  const byCat=XP_CATS.map(c=>[c,X.acts.filter(a=>(a.cat||'기타')===c).sort(xpSort)]).filter(([,l])=>l.length);
+  body=`<div class="row" style="margin-bottom:12px"><span class="muted" style="font-size:13px;flex:1">학력·인턴·교육·알바·대외활동을 구분별로 정리해요. 활동 안에 자소서용 경험(STAR)을 여러 개 연결할 수 있어요.</span><button class="btn primary" data-act="xpAddAct">+ 활동 추가</button></div>`+
+  (byCat.length?byCat.map(([c,l])=>`<div class="xsec">${c} (${l.length})</div><div class="xcards">${l.map(a=>{const its=X.items.filter(i=>i.actId===a.id).sort(xpSort);
+   return `<div class="xcard"><div class="row" style="gap:6px">${a.code?`<span class="xcode">${esc(a.code)}</span>`:''}<b style="flex:1;min-width:0">${esc(a.title)}</b><button class="btn sm ghost" data-act="xpEditAct" data-id="${a.id}">수정</button></div>
+   <div class="muted" style="font-size:12px;margin-top:2px">${esc([a.org,a.period].filter(Boolean).join(' · '))}</div>
+   ${a.content?`<div class="xtext">${esc(a.content)}</div>`:''}
+   ${a.related?`<div style="font-size:13px;margin-top:8px"><span class="muted" style="font-weight:700;font-size:12px">관련 경험 · 어필 역량</span><div class="xtext" style="margin-top:2px">${esc(a.related)}</div></div>`:''}
+   ${(a.docIds||[]).length?`<div style="margin-top:6px">${xpDocs(a.docIds)}</div>`:''}
+   <div style="margin-top:8px">${its.map(i=>`<span class="xchip" data-act="xpEdit" data-id="${i.id}">⭐ ${i.code?`<b>${esc(i.code)}</b> `:''}${esc(i.title)}</span>`).join('')}<span class="xchip add" data-act="xpAdd" data-act-id="${a.id}">+ 경험 꼭지</span></div></div>`}).join('')}</div>`).join(''):emptyBox('📋','활동을 추가하거나, 정리해 둔 파일을 불러오세요.'));
+ }else if(tab==='star'){
+  body=`<details class="card xguide"><summary>📖 경험정리표 작성법</summary><p>자소서에 어필할 <b>역량</b>과 그 근거로 쓰기 좋은 <b>경험 하나</b>를 고른 뒤, 아래 질문에 순서대로 답을 정리해요.</p><dl class="star">${XP_STAR.map(([k,l])=>`<dt>${l}</dt><dd>${XP_PH[k]}</dd>`).join('')}</dl></details>
+  <div class="calf">${xpJobChips()}</div>
+  <div class="row" style="margin-bottom:12px"><input id="xpQ" value="${esc(UI.xpQ||'')}" placeholder="🔍 경험 검색 (역량, 키워드, 내용…)" style="flex:1;min-width:180px" autocomplete="off"><button class="btn primary" data-act="xpAdd">+ 경험 추가</button></div>
+  ${xpCurJob()?`<div class="aibar"><span>🎯 ${esc(xpCurJob().name)} — 강조 키워드: ${esc(xpCurJob().keywords||'-')}</span><button class="btn sm" data-act="xpTab" data-t="jobs">조합 보기</button></div>`:''}
+  <div id="xpList">${xpListHTML()}</div>`;
+ }else if(tab==='jobs'){
+  body=`<div class="row" style="margin-bottom:12px"><span class="muted" style="font-size:13px;flex:1">공고의 주요업무를 보고 어느 직무인지 정한 뒤, 직무마다 앞세울 경험을 골라요. <b>핵심</b>은 직무 역량 문항에, <b>보조</b>는 협업·성격·지원동기 문항에.</span><button class="btn primary" data-act="xpAddJob">+ 직무 추가</button></div>`+
+  (X.jobs.length?`<div class="xcards">${X.jobs.map(j=>`<div class="xcard"><div class="row"><b style="flex:1;font-size:15px">🎯 ${esc(j.name)}</b><button class="btn sm ghost" data-act="xpEditJob" data-id="${j.id}">수정</button></div>
+   <dl class="star">${[['duties','주요 업무'],['skills','요구·우대'],['examples','공고 예시']].filter(([k])=>j[k]).map(([k,l])=>`<dt>${l}</dt><dd>${esc(j[k])}</dd>`).join('')}
+   <dt>핵심 경험</dt><dd>${xpRefs(j.core)||'<span class="muted">-</span>'}</dd><dt>보조 경험</dt><dd>${xpRefs(j.support)||'<span class="muted">-</span>'}</dd>
+   ${j.keywords?`<dt>강조 키워드</dt><dd><b>${esc(j.keywords)}</b></dd>`:''}${j.tip?`<dt>이렇게 풀기</dt><dd>${esc(j.tip)}</dd>`:''}</dl>
+   <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn sm primary" data-act="xpJobGo" data-j="${j.id}">이 직무로 경험 보기 →</button></div></div>`).join('')}</div>`:emptyBox('🎯','지원할 직무(예: 무역사무, 해외영업)를 추가하고 핵심·보조 경험 번호를 적어보세요.'));
+ }else if(tab==='plans'){
+  body=`<div class="row" style="margin-bottom:12px"><span class="muted" style="font-size:13px;flex:1">문항별 키워드와 초안을 모아두고, 필요할 때 자기소개서로 보내요.</span><button class="btn primary" data-act="xpAddPlan">+ 문항 추가</button></div>`+
+  (X.plans.length?X.plans.map(p=>`<div class="qa"><div class="row"><b style="font-size:15px">${esc(p.q)}</b>${p.keywords?`<span class="badge" style="background:var(--accent-soft);color:var(--accent)">🔑 ${esc(p.keywords)}</span>`:''}<span class="sp" style="flex:1"></span>
+   <button class="btn sm" data-act="xpPlanCopy" data-id="${p.id}">📋 복사</button><button class="btn sm" data-act="xpPlanSend" data-id="${p.id}">✍️ 자소서로 보내기</button><button class="btn sm ghost" data-act="xpEditPlan" data-id="${p.id}">수정</button></div>
+   ${p.codes?`<div style="margin-top:6px"><span class="muted" style="font-size:12px;font-weight:700">사용할 경험 </span>${xpRefs(p.codes)}</div>`:''}
+   ${p.draft?`<div class="xtext xdraft">${esc(p.draft)}</div><div class="cntline">${cntHTML({a:p.draft,limit:p.limit}).html}</div>`:'<div class="muted" style="font-size:13px;margin-top:6px">초안 없음</div>'}</div>`).join(''):emptyBox('✍️','성장과정, 성격의 장단점, 팀원으로서의 장점 같은 문항별 키워드와 초안을 정리해 보세요.'));
+ }else{
+  const gl=X.gaps;
+  body=`<div class="card"><h3>🔎 먼저 확인할 것 <span class="r"><button class="btn sm primary" data-act="xpAddCheck">+ 항목</button></span></h3><p class="muted" style="font-size:13px;margin-top:-6px">이력서·자소서 표현과 증빙 서류가 다른 곳을 통일해요. 면접에서 증빙과 다른 표현이 나오면 설명해야 하니까요.</p>
+  ${X.checks.length?`<table><tr><th></th><th>항목</th><th>증빙 서류</th><th>현재 표현</th><th>이렇게 고치기</th></tr>${X.checks.map(c=>`<tr class="click ${c.done?'xdone':''}" data-act="xpEditCheck" data-id="${c.id}"><td><input type="checkbox" ${c.done?'checked':''} data-act="xpCheckT" data-id="${c.id}"></td><td><b>${esc(c.item)}</b></td><td class="xtd">${esc(c.proof||'')}</td><td class="xtd">${esc(c.current||'')}</td><td class="xtd">${esc(c.fix||'')}</td></tr>`).join('')}</table>`:emptyBox('🔎','확인할 항목이 없어요')}</div>
+  <div class="card mt"><h3>🧩 보완할 점 <span class="r muted" style="font-size:12px">${gl.filter(g=>g.done).length}/${gl.length} 완료</span></h3>
+  <form id="xpGapForm" class="row" style="margin-bottom:10px"><input id="xpGapIn" placeholder="보완할 점 추가 (예: 컴활 2급 취득)" style="flex:1;min-width:180px"><button class="btn primary">추가</button></form>
+  <div>${gl.map(g=>`<div class="todo ${g.done?'done':''}"><input type="checkbox" ${g.done?'checked':''} data-act="xpGapT" data-id="${g.id}"><span style="white-space:pre-wrap">${esc(g.text)}</span><button class="btn sm ghost x" data-act="xpGapD" data-id="${g.id}">✕</button></div>`).join('')||'<div class="muted" style="font-size:13px">없음</div>'}</div></div>`;
+ }
+ const n={acts:X.acts.length,star:X.items.length,jobs:X.jobs.length,plans:X.plans.length,checks:X.checks.filter(c=>!c.done).length+X.gaps.filter(g=>!g.done).length};
+ return pageTop('경험 정리',`<button class="btn" data-act="xpImport">⬆ 불러오기</button><button class="btn" data-act="xpExport">⬇ 내보내기</button>`)+
+  `<div class="chips">${XP_TABS.map(([k,l])=>`<span class="chip ${tab===k?'on':''}" data-act="xpTab" data-t="${k}">${l} <small>${n[k]}</small></span>`).join('')}</div>`+body;
+}
+const docOpts=()=>S.docs.map(d=>[d.id,`${DOC_ICON[d.cat]||'📄'} ${d.name}`]);
+function formXpAct(it){openForm({title:it?'활동 수정':'활동 추가',wide:1,data:it||{cat:'인턴·실무'},
+ fields:[{k:'cat',label:'구분',type:'select',options:XP_CATS},{k:'code',label:'번호 (선택)',ph:'예) A'},{k:'title',label:'주요 활동',req:1,full:1,ph:'예) OO기업 영업팀 현장실습'},{k:'org',label:'기관 · 소속'},{k:'period',label:'기간',ph:'예) 2020.06.29~08.31'},
+  {k:'content',label:'구체적인 내용',type:'textarea',full:1,rows:6,ph:'- 한 일을 줄마다 적어요'},{k:'related',label:'관련 경험 (제목 + 배운 점 / 어필 역량)',type:'textarea',full:1,rows:3},{k:'docIds',label:'근거 서류 (서류함)',type:'multicheck',full:1,options:docOpts()}],
+ onSave:o=>upsert(S.xp.acts,o),onDelete:it&&(o=>{del(S.xp.acts,o);S.xp.items.forEach(i=>{if(i.actId===o.id)i.actId=''})})})}
+function formXpItem(it,preset={}){openForm({title:it?'경험 수정':'경험 추가',wide:1,data:it||{...preset},
+ fields:[{k:'actId',label:'어느 활동의 경험인가요?',type:'select',options:[['','(활동 없음)'],...[...S.xp.acts].sort(xpSort).map(a=>[a.id,(a.code?a.code+'. ':'')+a.title])]},{k:'code',label:'번호 (직무 조합에 쓰여요)',ph:'예) A1'},
+  {k:'title',label:'경험 제목',req:1,full:1,ph:'예) 상업송장(C/I)·수출 서류 작성'},
+  ...XP_STAR.map(([k,l])=>({k,label:l,full:1,type:k==='skills'?'text':'textarea',rows:3,ph:XP_PH[k]})),
+  {k:'tags',label:'키워드 (쉼표로 구분)',full:1,ph:'예) 서류 정확성, 엑셀, 무역용어'},{k:'docIds',label:'근거 서류 (서류함)',type:'multicheck',full:1,options:docOpts()}],
+ onSave:o=>upsert(S.xp.items,o),onDelete:it&&(o=>del(S.xp.items,o))})}
+function formXpJob(it){openForm({title:it?'직무 수정':'직무 추가',wide:1,data:it||{},
+ fields:[{k:'name',label:'직무',req:1,full:1,ph:'예) 무역사무(수출입사무)'},{k:'duties',label:'공고에 자주 나오는 업무',type:'textarea',full:1,rows:3},{k:'skills',label:'요구 · 우대 역량',type:'textarea',full:1,rows:2},{k:'examples',label:'공고 예시',full:1},
+  {k:'core',label:'핵심 경험 번호',ph:'예) A1, A3'},{k:'support',label:'보조 경험 번호',ph:'예) B, E, D'},{k:'keywords',label:'강조 키워드',full:1},{k:'tip',label:'이렇게 풀면 좋아요',type:'textarea',full:1,rows:4}],
+ onSave:o=>upsert(S.xp.jobs,o),onDelete:it&&(o=>{del(S.xp.jobs,o);if(UI.xpJob===o.id)UI.xpJob=''})})}
+function formXpPlan(it){openForm({title:it?'자소서 구성 수정':'자소서 문항 추가',wide:1,data:it||{},
+ fields:[{k:'q',label:'문항',req:1,ph:'예) 성격의 장단점'},{k:'limit',label:'제한 글자수',type:'number'},{k:'keywords',label:'키워드',full:1,ph:'예) 회복탄력성, 동기부여'},{k:'codes',label:'사용할 경험 번호',full:1,ph:'예) A3, C1'},
+  {k:'draft',label:'초안',type:'textarea',full:1,rows:12}],
+ onSave:o=>upsert(S.xp.plans,o),onDelete:it&&(o=>del(S.xp.plans,o))})}
+function formXpCheck(it){openForm({title:it?'확인 항목 수정':'확인 항목 추가',data:it||{},
+ fields:[{k:'item',label:'항목',req:1,full:1,ph:'예) 인턴 부서명'},{k:'proof',label:'증빙 서류 기준',type:'textarea',full:1,rows:2},{k:'current',label:'현재 이력서 · 자소서 표현',type:'textarea',full:1,rows:2},{k:'fix',label:'이렇게 고치기',type:'textarea',full:1,rows:3},{k:'done',label:'정리 완료',type:'checkbox',full:1}],
+ onSave:o=>upsert(S.xp.checks,o),onDelete:it&&(o=>del(S.xp.checks,o))})}
+function xpPicker(i){
+ const job=xpCurJob();const L=[...S.xp.items].sort(xpSort).map(it=>[it,xpRole(job,it)]);const rk={core:0,support:1,'':2};if(job)L.sort((a,b)=>rk[a[1]]-rk[b[1]]);
+ showModal(`<h2>💡 경험 꺼내 쓰기</h2><p class="muted" style="font-size:13px;margin-top:-8px">“넣기”를 누르면 답변 끝에 상황·행동·결과·배운 점이 붙어요. 그대로 다듬어 쓰세요.</p>
+ <div class="calf">${xpJobChips('xpPickJob',`data-i="${i}"`)}</div>
+ <div class="list xpick">${L.map(([it,r])=>`<div class="it ${job&&!r?'xdim':''}">${it.code?`<span class="xcode">${esc(it.code)}</span>`:''}<span class="t"><b>${esc(it.title)}</b>${r==='core'?' <span class="badge" style="background:var(--accent);color:#fff">핵심</span>':r==='support'?' <span class="badge" style="background:var(--warn);color:#fff">보조</span>':''}<br><small class="muted">${esc(it.skills||it.tags||'')}</small></span><button class="btn sm" data-act="xpCopy" data-id="${it.id}">복사</button><button class="btn sm primary" data-act="xpInsert" data-id="${it.id}" data-i="${i}">넣기</button></div>`).join('')||emptyBox('⭐','경험 정리 메뉴에서 경험을 먼저 추가하세요')}</div>
+ <div class="actions"><a class="btn" href="#xp" data-act="close">경험 정리로 가기</a><span class="sp"></span><button class="btn primary" data-act="close">닫기</button></div>`,true);
+}
+function xpPlanSend(p){
+ showModal(`<h2>✍️ “${esc(p.q)}” 보내기</h2><p class="muted" style="font-size:13px;margin-top:-8px">어느 자기소개서에 문항으로 추가할까요?</p>
+ <div class="list">${[...S.essays].sort((a,b)=>(b.updated||'').localeCompare(a.updated||'')).map(e=>`<div class="it" style="cursor:pointer" data-act="xpSendTo" data-id="${p.id}" data-e="${e.id}"><span class="t"><b>${esc(e.title||'제목 없음')}</b> <small class="muted">${esc(e.company||'')} · ${e.items.length}문항</small></span>→</div>`).join('')}</div>
+ <div class="actions"><button class="btn" data-act="close">취소</button><span class="sp"></span><button class="btn primary" data-act="xpSendTo" data-id="${p.id}" data-e="">+ 새 자기소개서로</button></div>`);
+}
+function xpExport(){const blob=new Blob([JSON.stringify({app:'lifecare-exp',version:1,exported:new Date().toISOString(),xp:S.xp},null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`경험정리-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+let xpPending=null;
+function xpImportData(j){
+ if(j?.app!=='lifecare-exp'||!j.xp)throw 0;xpPending=normalize({xp:j.xp}).xp;
+ const c=Object.fromEntries(Object.entries(xpPending).map(([k,v])=>[k,v.length]));
+ const has=Object.values(S.xp).some(a=>a.length);
+ if(!has){xpApply('replace');return}
+ showModal(`<h2>⬆ 경험 정리 불러오기</h2><p>파일 내용: 활동 ${c.acts} · 경험 ${c.items} · 직무 ${c.jobs} · 자소서 문항 ${c.plans} · 확인 ${c.checks} · 보완 ${c.gaps}</p>
+ <p class="muted" style="font-size:13px">이미 정리된 내용이 있어요. 어떻게 할까요? “합치기”는 같은 항목은 파일 내용으로 바꾸고 나머지는 그대로 둬요.</p>
+ <div class="actions"><button class="btn" data-act="close">취소</button><span class="sp"></span><button class="btn danger" data-act="xpApply" data-m="replace">전부 바꾸기</button><button class="btn primary" data-act="xpApply" data-m="merge">합치기</button></div>`);
+}
+function xpApply(m){if(!xpPending)return;
+ if(m==='replace')S.xp=xpPending;else for(const k in xpPending)xpPending[k].forEach(x=>upsert(S.xp[k],x));
+ xpPending=null;closeModal();UI.xpTab='star';location.hash==='#xp'?commit():(save(),location.hash='xp');toast('경험 정리를 불러왔어요')}
 
 /* ---- 공고·지원 ---- */
 function jobCard(j){const ivd=j.interviewDate?dday(j.interviewDate):null;
@@ -770,7 +917,7 @@ function vSettings(){
 }
 
 /* ================= 렌더 ================= */
-const VIEWS={home:vHome,calendar:vCalendar,docs:vDocs,essays:vEssays,jobs:vJobs,certs:vCerts,work:vWork,blog:vBlog,settings:vSettings};
+const VIEWS={home:vHome,calendar:vCalendar,docs:vDocs,essays:vEssays,xp:vXp,jobs:vJobs,certs:vCerts,work:vWork,blog:vBlog,settings:vSettings};
 function cur(){const h=location.hash.slice(1);return VIEWS[h]?h:'home'}
 function render(){if(!ME)return;
  const v=cur();document.documentElement.dataset.theme=S.settings.theme;
@@ -791,6 +938,9 @@ function doSearch(q){
  S.docs.forEach(d=>{if(m(d.name)||m(d.memo)||m(d.cat))R.push(['🗂️',d.name,d.cat,'doc',d.id])});
  S.certs.forEach(c=>{if(m(c.name))R.push(['📜',c.name,c.status,'cert',c.id])});
  S.posts.forEach(p=>{if(m(p.title)||m(p.memo)||m(p.keywords))R.push(['📝',p.title,p.status+' · '+(p.date||''),'post',p.id])});
+ S.xp.items.forEach(i=>{if([i.code,i.title,i.tags,...XP_STAR.map(([k])=>i[k])].some(m))R.push(['⭐',(i.code?i.code+' ':'')+i.title,'경험 정리','xpi',i.id])});
+ S.xp.acts.forEach(a=>{if(m(a.title)||m(a.content)||m(a.org))R.push(['📋',a.title,'활동 · '+(a.cat||''),'xpa',a.id])});
+ S.xp.plans.forEach(p=>{if(m(p.q)||m(p.keywords)||m(p.draft))R.push(['🧩',p.q,'자소서 구성','xpp',p.id])});
  S.ideas.forEach(i=>{if(m(i.text))R.push(['💡',i.text.slice(0,40),i.tag,'idea',i.id])});
  S.events.forEach(e=>{if(m(e.title)||m(e.memo))R.push(['📅',e.title,e.date,'event',e.id])});
  box.hidden=false;box.innerHTML=R.slice(0,30).map(r=>`<div data-act="sGo" data-k="${r[3]}" data-id="${r[4]}">${r[0]} ${esc(r[1])} <small>${esc(r[2])}</small></div>`).join('')||'<div class="muted">결과 없음</div>';
@@ -798,6 +948,9 @@ function doSearch(q){
 function sGo(k,id){$('#sres').hidden=true;$('#q').value='';
  if(k==='essay'){UI.essayId=id;location.hash==='#essays'?render():location.hash='essays'}
  else if(k==='doc')viewDoc(id);
+ else if(k==='xpi')formXpItem(S.xp.items.find(x=>x.id===id));
+ else if(k==='xpa')formXpAct(S.xp.acts.find(x=>x.id===id));
+ else if(k==='xpp')formXpPlan(S.xp.plans.find(x=>x.id===id));
  else if(k==='idea')formIdea(S.ideas.find(x=>x.id===id));
  else openItem(k,id);
 }
@@ -837,6 +990,23 @@ const ACT={
  pinIdea:el=>{const i=S.ideas.find(x=>x.id===el.dataset.id);i.pinned=!i.pinned;commit()},
  ideaToPost:el=>{const i=S.ideas.find(x=>x.id===el.dataset.id);formPost(null,{title:i.text.split('\n')[0].slice(0,60),memo:i.text,status:'초안',date:''})},
  sGo:el=>sGo(el.dataset.k,el.dataset.id),
+ xpTab:el=>{UI.xpTab=el.dataset.t;closeModal();render()},xpJob:el=>{UI.xpJob=el.dataset.j;render()},xpJobGo:el=>{UI.xpJob=el.dataset.j;UI.xpTab='star';render();window.scrollTo(0,0)},
+ xpAdd:el=>formXpItem(null,{actId:el.dataset.actId||''}),xpEdit:el=>formXpItem(S.xp.items.find(x=>x.id===el.dataset.id)),
+ xpCopy:el=>{navigator.clipboard.writeText(xpText(S.xp.items.find(x=>x.id===el.dataset.id))).then(()=>toast('경험을 복사했어요'))},
+ xpAddAct:()=>formXpAct(),xpEditAct:el=>formXpAct(S.xp.acts.find(x=>x.id===el.dataset.id)),
+ xpAddJob:()=>formXpJob(),xpEditJob:el=>formXpJob(S.xp.jobs.find(x=>x.id===el.dataset.id)),
+ xpAddPlan:()=>formXpPlan(),xpEditPlan:el=>formXpPlan(S.xp.plans.find(x=>x.id===el.dataset.id)),
+ xpPlanCopy:el=>{navigator.clipboard.writeText(S.xp.plans.find(x=>x.id===el.dataset.id).draft||'').then(()=>toast('초안을 복사했어요'))},
+ xpPlanSend:el=>xpPlanSend(S.xp.plans.find(x=>x.id===el.dataset.id)),
+ xpSendTo:el=>{const p=S.xp.plans.find(x=>x.id===el.dataset.id);let e=S.essays.find(x=>x.id===el.dataset.e);
+  if(!e){e={id:uid(),title:p.q+' 초안',company:'',status:'작성중',items:[]};S.essays.push(e)}
+  e.items.push({q:p.q,limit:p.limit||'',a:p.draft||''});e.updated=new Date().toISOString();UI.essayId=e.id;closeModal();save();location.hash='essays';render();toast('자기소개서에 추가했어요')},
+ xpAddCheck:()=>formXpCheck(),xpEditCheck:el=>formXpCheck(S.xp.checks.find(x=>x.id===el.dataset.id)),
+ xpCheckT:el=>{const c=S.xp.checks.find(x=>x.id===el.dataset.id);c.done=!c.done;commit()},
+ xpGapT:el=>{const g=S.xp.gaps.find(x=>x.id===el.dataset.id);g.done=!g.done;commit()},xpGapD:el=>{del(S.xp.gaps,{id:el.dataset.id});commit()},
+ xpPick:el=>xpPicker(+el.dataset.i),xpPickJob:el=>{UI.xpJob=el.dataset.j;xpPicker(+el.dataset.i)},
+ xpInsert:el=>{const it=S.xp.items.find(x=>x.id===el.dataset.id),q=curEssay()?.items[+el.dataset.i];if(!it||!q)return;q.a=(q.a?q.a.trimEnd()+'\n\n':'')+xpText(it);curEssay().updated=new Date().toISOString();closeModal();commit();toast('답변에 경험을 넣었어요 — 다듬어서 쓰세요')},
+ xpExport:xpExport,xpImport:()=>$('#xpIn').click(),xpApply:el=>xpApply(el.dataset.m),
  theme:()=>{S.settings.theme=S.settings.theme==='dark'?'light':'dark';localStorage.setItem('lifecare-theme',S.settings.theme);commit()},
  logout:async()=>{if(dirty||syncing){toast('저장 중이에요. 잠시 후 다시 눌러주세요');return}if(!confirm('로그아웃할까요?'))return;try{localStorage.removeItem(cacheKey())}catch{}for(const k in urlCache){URL.revokeObjectURL(urlCache[k]);delete urlCache[k]}await sb.auth.signOut()},
  signup:async()=>{const email=$('#lemail').value.trim(),password=$('#lpw').value;const m=$('#lmsg');m.className='lmsg';
@@ -860,6 +1030,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
  const t=e.target;
  if(t.id==='q')return doSearch(t.value);
+ if(t.id==='xpQ'){UI.xpQ=t.value;$('#xpList').innerHTML=xpListHTML();return}
  const es=curEssay();
  if(t.dataset.ef!==undefined&&es){es[t.dataset.ef]=t.value;es.updated=new Date().toISOString();saveSoon();const li=$('#el-'+es.id);if(li)li.innerHTML=`<div class="t">${esc(es.title||'제목 없음')}</div><div class="muted" style="font-size:12px">${esc(es.company||'-')} · ${es.status} · 방금</div>`}
  if(t.dataset.ei!==undefined&&es){const i=+t.dataset.ei;es.items[i][t.dataset.f]=t.value;es.updated=new Date().toISOString();saveSoon();const c=cntHTML(es.items[i]);const box=$('#cnt-'+i);box.innerHTML=c.html;box.classList.toggle('over',!!c.over)}
@@ -867,6 +1038,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',e=>{
  if(e.target.id==='loginForm'){e.preventDefault();const m=$('#lmsg');m.className='lmsg';m.textContent='로그인 중…';
   sb.auth.signInWithPassword({email:$('#lemail').value.trim(),password:$('#lpw').value}).then(({data,error})=>{if(error)m.textContent=authMsg(error);else{m.textContent='';afterLogin(data.user)}});return}
+ if(e.target.id==='xpGapForm'){e.preventDefault();const v=$('#xpGapIn').value.trim();if(v){S.xp.gaps.push({id:uid(),text:v,done:false});commit();$('#xpGapIn')?.focus()}}
  if(e.target.id==='todoForm'){e.preventDefault();const v=$('#todoIn').value.trim();if(v){S.todos.push({id:uid(),text:v,done:false});commit();$('#todoIn').focus()}}
  if(e.target.id==='ideaForm'){e.preventDefault();const v=$('#ideaIn').value.trim();if(v){S.ideas.push({id:uid(),text:v,tag:$('#ideaTag').value,created:new Date().toISOString(),pinned:false});commit();toast('메모 저장!')}}
  if(e.target.id==='setForm'){e.preventDefault();const fd=new FormData(e.target);['name','goal','goalDate','motto'].forEach(k=>S.profile[k]=fd.get(k).trim());S.settings.budget=Number(fd.get('budget'))||0;S.settings.blogGoal=Number(fd.get('blogGoal'))||1;S.settings.blogName=fd.get('blogName').trim();S.settings.blogUrl=fd.get('blogUrl').trim();commit();toast('저장했어요')}
@@ -898,13 +1070,15 @@ async function exportAll(){
 }
 $('#importIn').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
- try{const j=JSON.parse(await f.text());if(j.app!=='lifecare')throw 0;
+ try{const j=JSON.parse(await f.text());if(j.app==='lifecare-exp')return xpImportData(j);if(j.app!=='lifecare')throw 0;
   if(!confirm('현재 데이터를 백업 파일 내용으로 덮어쓸까요?'))return;
   setSync('복원 중…');await fclear();let n=0;const ents=Object.entries(j.files||{});
   for(const[id,data]of ents){setSync(`서류 복원 중 ${++n}/${ents.length}`);const b=await (await fetch(data)).blob();await fput(id,b)}
   S=normalize(j.state);for(const k in urlCache)delete urlCache[k];commit();toast('복원 완료!');
  }catch(err){alert('올바른 백업 파일이 아니에요')}
 };
+
+$('#xpIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{xpImportData(JSON.parse(await f.text()))}catch(err){alert('경험 정리 파일이 아니에요 (경험정리-….json)')}};
 
 /* ================= 예시 데이터 ================= */
 function seed(){
